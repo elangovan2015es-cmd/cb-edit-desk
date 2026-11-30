@@ -7,6 +7,11 @@ Cauvery Business internal tool that writes video editing briefs for Claude. Runs
 - `sw.js`, `manifest.webmanifest`, icons - offline install
 - `_Common/SFX` - shared sound effects
 
+## v6.1 (30 Nov 2026)
+- Educational Short: 17 new visual styles - 3D studio, 3D gallery, isometric 3D, 3D elevator, 3D pizza, 3D gauges, trading terminal, dashboard, phone app, conveyor, calendar, blueprint, newspaper, VIP invitation, tug-of-war, scoreboard, journey map
+- Series from a lesson document (e.g. Share Market Basics): propose the topic list first and wait for approval; facts current as on the day, date noted in credits
+- One ElevenLabs take per video; short takes stretched to ~40 s (lead-in, pauses, recap card); auto-timing pipeline (spec.json, pipe.sh) in the brief
+
 ## v6.0 (30 Nov 2026)
 - New type **Educational Short (voice + animation, no camera)**: 40–50 s vertical explainer of one glossary term
 - Visual style picker (Claude picks / cartoon / chalkboard / kinetic typography / infographic cards) — vary the style between videos
