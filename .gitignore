@@ -1,0 +1,5 @@
+# Personal settings backups (may contain password data) - keep off GitHub
+CB_Edit_Desk_settings_*.json
+# System files
+Thumbs.db
+desktop.ini
