@@ -3,3 +3,5 @@ CB_Edit_Desk_settings_*.json
 # System files
 Thumbs.db
 desktop.ini
+# Business documents - keep off GitHub
+*.pdf
