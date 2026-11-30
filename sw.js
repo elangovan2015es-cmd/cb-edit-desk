@@ -1,5 +1,5 @@
 // CB Edit Desk service worker — offline cache. Bump VERSION on every release.
-const VERSION = "cb-edit-desk-20261130-1130";
+const VERSION = "cb-edit-desk-20261130-1600";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

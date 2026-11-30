@@ -175,6 +175,9 @@ footer{text-align:center;padding:4px 0 26px;color:var(--mut);font-size:12px}
     <div><label class="l">Company <span class="tok">{company}</span></label><input type="text" id="company" maxlength="60" placeholder="Vodafone Idea"></div>
     <div><label class="l">Price movement — last days <span class="tok">{days}</span></label><input type="number" id="days" value="5" min="2" max="250"></div>
   </div>
+  <div id="eduBox" class="g2" hidden><div><label class="l">Visual style <span class="tok">{style}</span></label><select id="eduStyle">
+    <option value="auto">Claude picks the style that suits the topic</option><option value="cartoon">Cartoon characters (flat 2D)</option><option value="chalk">Chalkboard explainer</option><option value="kinetic">Kinetic typography (moving words)</option><option value="cards">Flat infographic cards</option></select></div>
+    <div style="align-self:end"><span class="mut">Educational Shorts only — use a different style from the last video.</span></div></div>
   <div id="officeBox"><label class="l">Office location for the opening <span class="tok">{office}</span></label><input type="text" id="office" maxlength="100" value="our office in Chennai"></div>
   <div id="mktBox"><label class="l" style="margin-top:12px"><b style="color:var(--ink)">Market snapshot</b> — shown for 6 seconds after the disclaimer. Type the figures, or leave a box blank and Claude looks it up.</label>
   <div class="g3">
@@ -271,7 +274,7 @@ footer{text-align:center;padding:4px 0 26px;color:var(--mut);font-size:12px}
 
 <script>
 "use strict";
-const BUILD="v5.9 · build 20261130-1130 IST";
+const BUILD="v6.0 · build 20261130-1600 IST";
 const $=id=>document.getElementById(id);
 const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2600)};
 const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -284,6 +287,7 @@ const TYPES={
  R:{n:"YouTube Regular (long video)",d:"16:9 landscape video for the main YouTube channel, with chapters, subscribe/bell/Hype requests, summary, Super Thanks and end screen.",spec:"16:9, 1920×1080, 25 fps",dur:10,open:10,file:"YouTube",also:["Facebook video","LinkedIn video","3 short clips (9:16) for Shorts / Reels","X (Twitter) video"]},
  E:{n:"YouTube Explainer (teaching style)",base:"R",builtin:true,d:"Long teaching video: you on two cameras, simple slides and original cartoon illustrations that explain one idea at a time, zoom in / out, worked examples with numbers.",spec:"16:9, 1920×1080, 25 fps",dur:12,open:6,file:"Explainer",cams:2,also:["Facebook video","LinkedIn video","3 short clips (9:16) for Shorts / Reels","X (Twitter) video"]},
  S:{n:"YouTube Short",d:"Vertical 9:16 Short, up to 3 minutes, fast and crisp, news-bulletin style.",spec:"9:16 vertical, 1080×1920, 30 fps, maximum 3 minutes",dur:2,open:6,file:"Short",also:["Instagram Reel","Facebook Reel","X (Twitter) video"]},
+ G:{n:"Educational Short (voice + animation, no camera)",edu:true,d:"40–50 second vertical explainer of one glossary term: Tamil script, my ElevenLabs voice, animated visuals in a style chosen for the topic (cartoon, chalkboard, moving text or infographic cards). No camera footage.",spec:"9:16 vertical, 1080×1920, 30 fps, 40–50 seconds",dur:0.8,open:0,file:"Short",also:["Instagram Reel","Facebook Reel","X (Twitter) video"]},
  L:{n:"Reel (Instagram / Facebook)",d:"Vertical 9:16 Reel, up to 3 minutes, text kept inside the centre safe zone.",spec:"9:16 vertical, 1080×1920, 30 fps, maximum 3 minutes, text inside the centre safe zone",dur:1.5,open:4,file:"Reel",also:["YouTube Short","Facebook Reel","X (Twitter) video"]},
  T:{n:"Story (Instagram / Facebook / WhatsApp)",d:"Vertical story cut into 15-second parts, each part standing on its own, with stickers and a link to the full video.",spec:"9:16 vertical, 1080×1920, 30 fps, cut into 15-second parts",dur:0.5,open:0,file:"Story",also:["WhatsApp Status (same parts)"]},
  P:{n:"Podcast",d:"Long conversation: camera switching on the speaker, name cards, chapters, clean audio, plus an audio-only file and short clips.",spec:"16:9, 1920×1080, 25 fps, plus audio-only MP3",dur:30,open:8,file:"Podcast",also:["Audio-only MP3 (Spotify / Apple Podcasts)","3 short clips (9:16) for Shorts / Reels","YouTube chapters list"]},
@@ -354,6 +358,32 @@ const LIB=[
   ["Key terms as definition cards: the term plus a one-line meaning.",1],
   ["Slides: light background, channel colours, large readable text, one idea per slide, no clutter.",1],
   ["Alternate between me on camera and slides/cartoons; full-screen slide when the visual matters, slide beside me when I am explaining it.",1]]},
+ {id:"edusrc",t:"Content and Tamil script",ty:"G",items:[
+  ["Topic: one glossary term — {title}. Source: the glossary file in this video's Raw folder (glossary.html) — use its definition and the CB view; add any real-world point I give under 'Anything else'.",1],
+  ["Write the script in Tamil, about 110–130 words, so the voice runs 40–50 seconds. Say the term and its full form in English (e.g. \"N.A.I. — No Action Indicated\"); everything else in Tamil, no Tanglish where a Tamil word exists.",1],
+  ["Explain with one simple example or analogy; worked numbers written as words in the script. Examples are illustrative — do not name a company unless I ask.",1],
+  ["End on one clear takeaway or caution line.",1]]},
+ {id:"eduvoice",t:"Voice — my ElevenLabs voice",ty:"G",items:[
+  ["Narrate with my cloned voice \"Elangovan CB\" in ElevenLabs (voice ID and settings: Reference/_Common/Voice/README_Voice.txt), model eleven_v4, two takes; use the cleaner take and keep both in Render/<video>/_work.",1],
+  ["Write short forms with dots (N.A.I.) so they are read letter by letter.",1],
+  ["Trim the silence at both ends; speed up only if needed to stay within 50 seconds (at most about 1.09×); loudness -15 LUFS.",1],
+  ["Use my ElevenLabs credits sparingly: generate once per script and do not re-generate to retry.",1]]},
+ {id:"edustyle",t:"Visual style",ty:"G",items:[
+  ["Visual style: {style}.",1],
+  ["Vary the style between videos — not every video in cartoon form: cartoon characters for stories and processes; chalkboard for worked examples with numbers; kinetic typography (big moving words and numbers) for one strong idea; flat infographic cards for lists and types.",1],
+  ["Draw every visual in code for this video with the shared engine in \"D:\\Cauvery Business\\Video Editor\\scripts\\edu\" (edu_core.py, edu_mix.py; examples in Render/Educational videos/*/_work/scenes.py). No outside images, footage or AI video.",1],
+  ["Time the visuals to the voice: each number, label and card appears exactly when it is spoken (find the pauses in the voice and map them to the script).",1]]},
+ {id:"educhrome",t:"Channel layout (same on every educational Short)",ty:"G",items:[
+  ["Top bar: red புதிது tag, the date in Tamil (e.g. 30 நவம்பர் 2026) and the Cauvery Business logo; orange title band with {title}.",1],
+  ["Tamil subtitles of the narration in a dark box above the disclaimer — short lines, one phrase at a time.",1],
+  ["Small disclaimer line at the bottom all the way through: கல்வி நோக்கத்திற்கு மட்டும் — முதலீட்டு ஆலோசனை அல்ல.",1],
+  ["End card about 1.5 seconds: logo, one takeaway line, பின்தொடருங்கள் • பகிருங்கள்.",1]]},
+ {id:"edusfx",t:"Sound",ty:"G",items:[
+  ["Light synthesised sound effects (pop, whoosh, ding, chalk, alarm) at about 15–20 dB below the voice, never on a spoken word; no music unless I ask.",1]]},
+ {id:"eduout",t:"Check and deliver",ty:"G",items:[
+  ["Before delivering, check stills of every scene for overlapping text, text off the edge and empty areas; fix and re-render.",1],
+  ["Deliver Render/<video>/<video>_Short.mp4 (40–50 s), credits.txt and <video>_metadata.txt (title with #Shorts, Tamil description with the full forms, disclaimer, hashtags).",1],
+  ["Put the output in Render/Educational videos/<video> when I ask for that folder.",1]]},
  {id:"broll",t:"B-roll (supporting footage)",ty:"RSLTPO",items:[
   ["Use B-roll to show what I talk about (companies, products, places, markets) — about every 30–60 seconds, 3–6 seconds each.",1,"RSLTO"],
   ["Use B-roll only between speakers or chapters, sparingly.",1,"P"],
@@ -442,9 +472,10 @@ let typeCustom=ls.get("typeCustom",{});
 for(const k in typeCustom)TYPES[k]=typeCustom[k];
 const baseOf=t=>(TYPES[t]&&TYPES[t].base)||t;
 const longType=()=>["R","P"].includes(baseOf(etype));   // YouTube Regular / Explainer / Podcast
-const vertType=()=>["S","L","T"].includes(baseOf(etype)); // Short / Reel / Story
+const vertType=()=>["S","L","T","G"].includes(baseOf(etype)); // Short / Reel / Story / Educational Short
+const eduType=()=>!!(TYPES[etype]&&TYPES[etype].edu);
 const SUBS=["Raw","Reference","Render"];
-const RAW_ITEMS=["Camera footage","Separate voice / audio recording","Speech script or notes (text)","Screen recordings","Previous edit to fix (re-edit)"];
+const RAW_ITEMS=["Glossary / topic text (HTML, notes)","Camera footage","Separate voice / audio recording","Speech script or notes (text)","Screen recordings","Previous edit to fix (re-edit)"];
 const REF_ITEMS=["Reference video (style, logo and watermark to copy)","HTML file (analysis dashboard — figures and charts)","Information about the topic (PDF, notes, articles)","Charts / images to show","Stock price data (CSV)","Office exterior / opening footage","Background music","Super Thanks / Subscribe / Hype graphics"];
 let chan=ls.get("chan","CN"),etype=ls.get("etype","S");if(!allCh()[chan])chan="CN";if(!TYPES[etype])etype="S";let roots={},proj=null;
 let secsBy=ls.get("secsBy",{}),rawSel={},refSel={},alsoSel={},rawExtra=ls.get("rawExtra",[]),refExtra=ls.get("refExtra",[]);
@@ -583,7 +614,7 @@ async function showFiles(){const r=roots[chan];if(!r||!proj)return;
   await show("Raw","rawFiles");await show("Reference","refFiles")}
 
 /* ================= FOLDER CONTENTS ================= */
-function drawChecks(){const mk=(el,base,extra,sel,key)=>{$(el).innerHTML="";[...base,...extra].forEach(t=>{if(!(t in sel))sel[t]=/^Camera footage|^Reference video/.test(t)||extra.includes(t);
+function drawChecks(){const mk=(el,base,extra,sel,key)=>{$(el).innerHTML="";[...base,...extra].forEach(t=>{if(!(t in sel))sel[t]=(eduType()?/^Glossary|^Reference video/:/^Camera footage|^Reference video/).test(t)||extra.includes(t);
   const l=document.createElement("label");l.className="chk";const own=extra.includes(t);
   l.innerHTML=`<input type="checkbox" ${sel[t]?"checked":""}><span style="flex:1"></span>${own?'<button class="x" title="Remove">×</button>':""}`;l.querySelector("span").textContent=t;
   l.querySelector("input").onchange=e=>{sel[t]=e.target.checked;render()};
@@ -638,8 +669,8 @@ function drawSecs(){const box=$("secs");box.innerHTML="";
   const sf=document.createElement("div");sf.className="sec";sf.innerHTML=`<div class="sech"><span class="lock">🔒</span><b>Safety rules (always included)</b></div><div class="secb">${SAFETY.map(x=>`<div class="item mut">✓ ${esc(x)}</div>`).join("")}</div>`;box.appendChild(sf)}
 
 /* ================= EDIT LEVEL ================= */
-const LEVELS={essential:["main","title","disc","mkt","subj","brand","clean","extras","obj","multicam"],
-  standard:["open","main","title","disc","mkt","subj","names","brand","cta","fx","explain","broll","zoom","multicam","sfx","concl","clean","extras","obj"]};
+const LEVELS={essential:["main","title","disc","mkt","subj","brand","clean","extras","obj","multicam","edusrc","eduvoice","edustyle","educhrome","eduout"],
+  standard:["open","main","title","disc","mkt","subj","names","brand","cta","fx","explain","broll","zoom","multicam","sfx","concl","clean","extras","obj","edusrc","eduvoice","edustyle","educhrome","edusfx","eduout"]};
 const STD_OFF=[/^Short ding or impact/,/^Ask viewers to press Hype/,/^Ask a question for viewers/];
 function applyLevel(lv){if(lv==="custom")return;const def={};buildType(etype).forEach(s=>s.items.forEach(i=>def[s.id+"|"+i.t]=i.on));
   secs().forEach(s=>{s.on=lv==="full"?true:LEVELS[lv].includes(s.id);
@@ -658,7 +689,7 @@ $("loadPreset").onclick=()=>{const v=$("presetSel").value;if(v==="__def")secsBy[
 $("savePreset").onclick=()=>{const n=(prompt("Name for this preset:")||"").trim().slice(0,40);if(!n)return;const p=ls.get(pkey(),{});p[n]={secs:clone(secs()),lang:$("lang").value,dur:$("dur").value,openSec:$("openSec").value};ls.set(pkey(),p);drawPresets();$("presetSel").value=n;toast("Preset saved for "+chanInfo().name+" · "+TYPES[etype].n)};
 
 /* ================= BRIEF ================= */
-const FIELDS=["cams","res","epNo","capLang","lang","dur","openSec","company","days","title","dateline","office","mNifty","mUsd","mCrude","mGold","mDxy","mFii","notes","fileNotes","topic"];
+const FIELDS=["eduStyle","cams","res","epNo","capLang","lang","dur","openSec","company","days","title","dateline","office","mNifty","mUsd","mCrude","mGold","mDxy","mFii","notes","fileNotes","topic"];
 function allSettings(){const o={etype,secs:secs(),rawSel,refSel,alsoSel,rawExtra,refExtra,app:BUILD};FIELDS.forEach(k=>o[k]=$(k).value);return o}
 function applyAll(o){if(!o)return;if(o.etype&&TYPES[o.etype]){etype=o.etype;drawTypes()}if(o.secs)secsBy[etype]=upgradeSecs(o.secs,etype);
   if(o.rawSel)rawSel=o.rawSel;if(o.refSel)refSel=o.refSel;(o.rawExtra||[]).forEach(t=>{if(!rawExtra.includes(t))rawExtra.push(t)});(o.refExtra||[]).forEach(t=>{if(!refExtra.includes(t))refExtra.push(t)});
@@ -671,7 +702,7 @@ const mktText=()=>MKT.map(([id,n])=>n+" "+($(id).value.trim()||"(look up)")).joi
 const fiiText=()=>$("mFii").value.trim()||"(look up the provisional NSE figure)";
 function fill(t){const co=$("company").value.trim(),m={mkt:mktText(),fii:fiiText(),company:co||"the company",days:$("days").value,title:$("title").value||"(decide a sharp title from the speech)",
   dateline:$("dateline").value,office:$("office").value||"our office",openSec:$("openSec").value,dur:$("dur").value,lang:$("lang").value,spec:specOut(),
-  focus:isCB()&&co?"the "+co+" analysis":"the main content"};
+  focus:isCB()&&co?"the "+co+" analysis":"the main content",style:$("eduStyle").value==="auto"?"choose the one that suits this topic and differs from the last educational Short":$("eduStyle").selectedOptions[0].text};
   return t.replace(/\{(\w+)\}/g,(x,k)=>k in m?m[k]:x)}
 const is4k=()=>$("res").value==="4k"&&baseOf(etype)!=="T";
 function specOut(){const t=TYPES[etype].spec;if(!is4k())return t;
@@ -713,7 +744,7 @@ const PLAT={
    "Episode title, show notes with chapter timestamps, square episode artwork 3000×3000 JPG or PNG."]},
  v916:{n:"Vertical 9:16 version",f:"Vertical",L:["9:16 vertical, 1080×1920, MP4 · H.264 · AAC; reframe so the presenter stays centred, text inside the centre safe zone."]},
  sq:{n:"Square 1:1 version",f:"Square",L:["1:1 square, 1080×1080, MP4 · H.264 · AAC; reframe so the presenter stays centred."]}};
-const MAINPLAT={R:["yt"],S:["sh"],L:["ig","fbr"],T:["st"],P:["yt"],O:[]};
+const MAINPLAT={R:["yt"],S:["sh"],G:["sh"],L:["ig","fbr"],T:["st"],P:["yt"],O:[]};
 const ALSOPLAT={"Facebook video":["fb"],"LinkedIn video":["li"],"3 short clips (9:16) for Shorts / Reels":["sh","ig","fbr"],"X (Twitter) video":["x"],
   "Instagram Reel":["ig"],"Facebook Reel":["fbr"],"YouTube Short":["sh"],"WhatsApp Status (same parts)":["wa"],"Audio-only MP3 (Spotify / Apple Podcasts)":["pod"],
   "Vertical 9:16 version":["v916"],"Square 1:1 version":["sq"]};
@@ -759,7 +790,7 @@ Written: ${new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST · 
 - Language: ${$("lang").value}
 - Maximum duration: ${$("dur").value} minutes${+$("openSec").value?` · opening about ${$("openSec").value} s`:" · no opening sequence"}
 - Edit level: ${({essential:"Essential — keep it clean, calm and uncluttered; do only what is listed",standard:"Standard",full:"Full",custom:"Custom"})[$("level").value]}
-- Cameras: ${camsN()===1?"1 camera":camsN()+" cameras (files named CamA_, CamB_"+(camsN()>2?", CamC_":"")+")"}
+- Cameras: ${eduType()?"none — voice + animation":camsN()===1?"1 camera":camsN()+" cameras (files named CamA_, CamB_"+(camsN()>2?", CamC_":"")+")"}
 - Format: ${specOut()} → Render/${n}/${outFile()}${is4k()?" (1080p master also kept)":""}
 ${also.length?"- Also make: "+also.join("; ")+"\n":""}
 ${longType()?`## 3. Episode and date
@@ -771,7 +802,7 @@ ${longType()?`## 3. Episode and date
 - On-screen title: ${$("title").value||"(decide from the speech)"}
 ${isCB()?`- Company: ${$("company").value||"—"} · price movement: last ${$("days").value} days\n`:""}${mktOn()?"- Market snapshot: "+mktText()+" · FII yesterday: "+fiiText()+"\n":""}
 ## 5. What is in the folders
-Raw: ${sel(rawSel).join("; ")||"camera footage"}
+Raw: ${sel(rawSel).join("; ")||(eduType()?"glossary file":"camera footage")}
 Reference: ${sel(refSel).join("; ")||"nothing"}
 ${$("fileNotes").value.trim()?"Note: "+$("fileNotes").value.trim()+"\n":""}
 ## 6. Editing instructions
@@ -784,13 +815,14 @@ ${$("fileNotes").value.trim()?"Note: "+$("fileNotes").value.trim()+"\n":""}
   b+=`\n## Safety rules\n`+SAFETY.map(x=>"- "+x).join("\n")+"\n";return b}
 $("cams").value=ls.get("cams",1);$("cams").addEventListener("change",()=>{if(!vertType())ls.set("cams",$("cams").value)});
 function capSection(k){const c=longType()?$("capLang").value:"none";let L;
-  if(c==="none")L=["No captions or subtitles of the speech — on-screen text only for the items listed above."];
+  if(eduType())L=["Tamil subtitles of the narration are part of the channel layout above (burned in, short lines)."];
+  else if(c==="none")L=["No captions or subtitles of the speech — on-screen text only for the items listed above."];
   else if(baseOf(etype)==="P")L=[`Give ${c} captions as a separate .srt file only (not burned in).`];
   else L=[`Burned-in ${c} captions with word-by-word yellow highlight, placed so they never cover the face.`,`Also give the ${c} captions as .srt.`];
   return `\n### 6.${k} Captions\n`+L.map(x=>"- "+x).join("\n")+"\n"}
 function capDefault(){const v=ls.get("cap_"+$("lang").value,null);$("capLang").value=v||($("lang").value==="English"?"English":"none")}
 $("lang").addEventListener("change",capDefault);$("capLang").addEventListener("change",()=>ls.set("cap_"+$("lang").value,$("capLang").value));
-function promptText(){const n=curProj();return `Use the cb-video-edit skill. Edit the ${chanInfo().name} ${TYPES[etype].n} "${n}" exactly as "${P("Raw",n,"EDIT_BRIEF.md")}" says, and put the finished files in "${P("Render",n)}".`}
+function promptText(){const n=curProj();if(eduType())return `Make the ${chanInfo().name} ${TYPES[etype].n} "${n}" exactly as "${P("Raw",n,"EDIT_BRIEF.md")}" says (Tamil script, my ElevenLabs voice, animation), and put the finished files in "${P("Render",n)}".`;return `Use the cb-video-edit skill. Edit the ${chanInfo().name} ${TYPES[etype].n} "${n}" exactly as "${P("Raw",n,"EDIT_BRIEF.md")}" says, and put the finished files in "${P("Render",n)}".`}
 function drawTL(){const d=Math.max(.1,+$("dur").value||1)*60,o=Math.min(d,+$("openSec").value||0),on=secs().find(s=>s.id==="open")?.on;const oo=on?o:0,rest=d-oo,
   hasEnd=longType()&&secs().find(s=>s.id==="concl")?.on,end=hasEnd?Math.min(30,rest*.15):0,mid=rest-end;
   $("tl").innerHTML=(oo?`<div style="background:var(--blue);width:${oo/d*100}%">Opening ${oo}s</div>`:"")+
@@ -801,7 +833,7 @@ let lastVert=null;
 function camUI(){const v=vertType();$("cams").disabled=v;if(v)$("cams").value="1";else if(lastVert!==false)$("cams").value=ls.get("cams",1);lastVert=v;const n=camsN();document.querySelectorAll('#secs [data-multicam]').forEach(e=>e.hidden=n<2);$("camPickRow").hidden=n<2;
   [...$("camSrc").options].forEach(o=>{if(o.value==="CamC_")o.hidden=n<3});
   $("camNote").textContent=v?"Shorts, Reels and Stories use one camera. Tip: turn the camera sideways (vertical) for the sharpest picture.":n<2?"":"Shoot tip: same resolution and frame rate on all cameras, clap once at the start, all cameras recording sound."}
-function render(){camUI();levelCount();$("cbFields").hidden=!isCB();$("capBox").hidden=!longType();
+function render(){camUI();levelCount();$("cbFields").hidden=!isCB()||eduType();$("eduBox").hidden=!eduType();$("capBox").hidden=!longType();
   $("mktBox").hidden=!mktOn();$("officeBox").hidden=!secs().some(s=>s.id==="open"&&s.on)||!(+$("openSec").value);
   $("resRow").hidden=baseOf(etype)==="T";
   $("resNote").textContent=is4k()?"4K is made by upscaling the HD edit at the very end: text and graphics come out sharp, the camera picture a little crisper. Render takes about 2–3× longer. Facebook, Instagram, LinkedIn, X and WhatsApp versions stay 1080p.":"Standard HD. Pick 4K for YouTube when you want the best streaming quality — you can switch any time.";
@@ -878,7 +910,7 @@ $("mic").onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=$("micLang
 
 /* ================= INLINE HELP (short, one place per topic) ================= */
 const HELP=[
-`<ul><li>Pick what you are making — only its instructions appear in step 6.</li><li><b>Edit level:</b> Essential (calm, core only) · Standard (adds zoom, names, sound effects, opening) · Full (everything). Changing a tick yourself makes it Custom.</li><li><b>＋ Add new type…</b> for your own kind of video.</li></ul><b>First time on a laptop</b><ul><li>Open in Chrome › <b>⬇ Install app</b>.</li><li>Step 1 for each channel.</li><li>Put logo, office clips and sound effects in <b>Reference › _Common</b>.</li><li>⚙ › set a password › <b>Export settings</b> as a backup.</li><li>Claude desktop app: ＋ › <b>Add folder</b> › the channel folder.</li></ul>`,
+`<ul><li>Pick what you are making — only its instructions appear in step 6.</li><li><b>Edit level:</b> Essential (calm, core only) · Standard (adds zoom, names, sound effects, opening) · Full (everything). Changing a tick yourself makes it Custom.</li><li><b>＋ Add new type…</b> for your own kind of video.</li><li><b>Educational Short</b>: no camera — put the glossary file in Raw, give the term as the topic, pick a visual style in step 4; Claude writes the Tamil script, uses your ElevenLabs voice and animates it (40–50 s).</li></ul><b>First time on a laptop</b><ul><li>Open in Chrome › <b>⬇ Install app</b>.</li><li>Step 1 for each channel.</li><li>Put logo, office clips and sound effects in <b>Reference › _Common</b>.</li><li>⚙ › set a password › <b>Export settings</b> as a backup.</li><li>Claude desktop app: ＋ › <b>Add folder</b> › the channel folder.</li></ul>`,
 `<ul><li>Pick the channel (or <b>＋ Add new channel…</b>). <b>Remove</b> only takes it off the list.</li><li>Choose where its videos live; check the full path — Claude uses it.</li><li>First time: <b>Connect this folder</b> › pick the channel folder › <b>Edit files</b>. Later: <b>Reconnect</b> if asked.</li></ul>`,
 `<ul><li>Language, maximum minutes and opening seconds — the bar shows the time split.</li><li>Captions only for YouTube Regular / Explainer / Podcast.</li><li>Cameras: 1–3 for long videos; Shorts, Reels, Stories use one.</li><li><b>Output quality:</b> HD 1080p is standard. <b>4K</b> upscales the HD edit at the very end — sharper text and graphics, render takes 2–3× longer; other platforms still get 1080p. Remembered per type; not for Stories.</li><li><b>Also make versions for:</b> tick each platform you will post on — the brief adds that platform's size, length, safe zone and caption limits, plus a ready caption file for each.</li></ul>`,
 `<ul><li>Date is today by default.</li><li>Short / Reel / Story band: <b>NEW | date</b>. Long videos: <b>EPISODE No.</b> — goes up by one on each save.</li><li>Type over the band to change it.</li></ul>`,
