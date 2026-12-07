@@ -101,7 +101,7 @@ video#trimVid{width:100%;max-height:300px;background:#000;border-radius:10px;mar
 <div id="licScr" hidden><div style="width:420px">
   <div class="cb" style="margin:0 auto 8px;width:56px;height:56px;font-size:20px">CB</div>
   <b>Activate CB Edit Desk</b>
-  <p class="mut" id="licWhy" style="margin:6px 0">Send this install code with your payment details to get your licence key.</p>
+  <p class="mut" id="licWhy" style="margin:6px 0">Paste the licence key you received and click Activate. (Only if you were asked for it, send the install code below.)</p>
   <div class="row" style="justify-content:center"><span class="tok" id="licCode" style="font-size:18px;padding:4px 10px"></span><button class="ghost sm" id="licCopy">Copy</button></div>
   <textarea id="licIn" placeholder="Paste your licence key here" style="margin-top:12px;min-height:90px;font-family:Consolas,Menlo,monospace;font-size:12px"></textarea>
   <button id="licAct" style="width:100%;margin-top:8px">Activate</button>
@@ -357,7 +357,7 @@ video#trimVid{width:100%;max-height:300px;background:#000;border-radius:10px;mar
 
 <script>
 "use strict";
-const BUILD="v7.2 · build 20261207-1712 IST";
+const BUILD="v7.3 · build 20261207-1726 IST";
 const BUILD_DATE="2026-12-07";   // maintenance must run to at least this date for this version to activate
 /* Licence public key. "__CBPUB__" = owner copy (not for sale, no licence needed).
    The CB Licence Generator stamps the real public key into each copy that is sold. */
@@ -1134,7 +1134,7 @@ async function verifyLic(key,code){try{const p=key.replace(/\s+/g,"").split(".")
     const k=await crypto.subtle.importKey("jwk",JSON.parse(atob(LIC_PUB)),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
     const good=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,b64u.dec(p[2]),new TextEncoder().encode(p[0]+"."+p[1]));if(!good)return{err:"The licence key is not valid (it may have been changed or mistyped)."};
     const P=JSON.parse(new TextDecoder().decode(b64u.dec(p[1])));const t=today();
-    if(P.ic!==code)return{err:"This key was issued for another computer (install code "+P.ic+"). Ask for a key for this install code."};
+    if(P.ic!=="*"&&P.ic!==code)return{err:"This key was issued for another computer (install code "+P.ic+"). Ask for a key for this install code."};
     if(t<ls.get("lastSeen","")) return{err:"This computer's date is earlier than when the app was last used. Correct the date and time, then try again."};
     if(P.x&&t>P.x)return{err:"Your subscription ended on "+P.x+". Renew it to keep using CB Edit Desk."};
     if(P.m<BUILD_DATE)return{err:"This version ("+BUILD_DATE+") came out after your maintenance ended on "+P.m+". Renew maintenance to use it — your earlier version keeps working."};
