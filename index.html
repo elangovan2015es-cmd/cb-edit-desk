@@ -224,8 +224,9 @@ video#trimVid{width:100%;max-height:300px;background:#000;border-radius:10px;mar
 </div>
 
 <div class="card">
-  <h2><span class="step">5</span>Story and purpose</h2>
-  <p class="mut" style="margin:0 0 6px">Claude reads this first, writes back what it understood, and edits so every cut serves this purpose.</p>
+  <h2><span class="step">5</span>Story and purpose <span class="mut" style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></h2>
+  <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="stOn"><span><b>Use this step for this video</b> — Claude first writes an understanding note and edits to your storyline. Takes longer; leave off for routine videos.</span></label>
+  <div id="stBody" hidden>
   <div class="g3">
     <div><label class="l">Purpose of the video</label><select id="stPurpose"><option value="">— choose —</option><option>Educate / explain a concept</option><option>News update</option><option>Results or company review (facts only)</option><option>Promote a product or service</option><option>Announcement</option><option>Interview / conversation</option><option>Brand story / corporate film</option><option>Other</option></select></div>
     <div><label class="l">Who is it for</label><input type="text" id="stAud" maxlength="120" placeholder="e.g. first-time investors in Tamil Nadu"></div>
@@ -237,6 +238,7 @@ video#trimVid{width:100%;max-height:300px;background:#000;border-radius:10px;mar
   <div class="g2"><div><label class="l">After watching, the viewer should…</label><input type="text" id="stAct" maxlength="160" placeholder="e.g. understand ESOP tax / call for a site survey"></div>
     <div><label class="l">Must avoid (topics, words, visuals)</label><input type="text" id="stAvoid" maxlength="300" placeholder="e.g. no stock tips, no competitor names"></div></div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="stWait"><span>Stop after the understanding note and wait for my OK before editing</span></label>
+  </div>
 </div>
 
 <div class="card">
@@ -355,8 +357,8 @@ video#trimVid{width:100%;max-height:300px;background:#000;border-radius:10px;mar
 
 <script>
 "use strict";
-const BUILD="v7.0 · build 20261205-1451 IST";
-const BUILD_DATE="2026-12-05";   // maintenance must run to at least this date for this version to activate
+const BUILD="v7.1 · build 20261207-1532 IST";
+const BUILD_DATE="2026-12-07";   // maintenance must run to at least this date for this version to activate
 /* Licence public key. "__CBPUB__" = owner copy (not for sale, no licence needed).
    The CB Licence Generator stamps the real public key into each copy that is sold. */
 const LIC_PUB="eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6InE1enFHWkJPM01Qejk0SkV2NTQyV2xaU0tuSkhCV0dvaGQyV09DMVpoZFEiLCJ5IjoidnJ2dEY2OFRFYV8wVkxYRl93Q29WcmhyNWJIRkdnRURuMlh6WUkwZ1ZwdyJ9";
@@ -824,6 +826,8 @@ $("savePreset").onclick=()=>{const n=(prompt("Name for this preset:")||"").trim(
 /* ================= BRIEF ================= */
 const FIELDS=["adClient","adProduct","adClaims","adPrice","adValid","adCta","adDisc","adStyle","stPurpose","stAud","stTone","stMsg","stStory","stAct","stAvoid","eduStyle","cams","res","epNo","capLang","lang","dur","openSec","company","days","title","dateline","office","mNifty","mUsd","mCrude","mGold","mDxy","mFii","notes","fileNotes","topic"];
 const CHKS=["adPaid","stWait","trAuto"];
+$("stOn").checked=ls.get("stOn",false);$("stBody").hidden=!$("stOn").checked;
+$("stOn").addEventListener("change",()=>{ls.set("stOn",$("stOn").checked);$("stBody").hidden=!$("stOn").checked});
 const PER_VIDEO=["title","company","notes","fileNotes","mNifty","mUsd","mCrude","mGold","mDxy","mFii","adClient","adProduct","adClaims","adPrice","adValid","adCta","adDisc","adStyle","stPurpose","stAud","stTone","stMsg","stStory","stAct","stAvoid"];
 function allSettings(){const o={etype,secs:secs(),rawSel,refSel,alsoSel,rawExtra,refExtra,trims,app:BUILD,lic:OWNER?"owner":(licP&&licP.id)};FIELDS.forEach(k=>o[k]=$(k).value);CHKS.forEach(k=>o[k]=$(k).checked);return o}
 function applyAll(o){if(!o)return;if(o.etype&&TYPES[o.etype]){etype=o.etype;drawTypes()}if(o.secs)secsBy[etype]=upgradeSecs(o.secs,etype);
@@ -919,7 +923,7 @@ function resSection(k){if(!is4k())return"";const v=vertType(),W=v?"2160×3840":"
    "4K export takes about 2–3× longer than HD; use the computer's hardware encoder (Intel Quick Sync) if the software encoder is too slow."].map(x=>"- "+x).join("\n")+"\n"}
 const camsN=()=>vertType()?1:+($("cams")&&$("cams").value||1);
 const keep=i=>i.on&&i.t.trim()&&!cbOnly(i.t)&&!(!(+$("openSec").value)&&/\{openSec\}/.test(i.t))&&!(/Paid partnership/.test(i.t)&&!$("adPaid").checked);
-function storySection(){const v=id=>$(id).value.trim(),beats=v("stStory").split("\n").map(x=>x.trim()).filter(Boolean);
+function storySection(){if(!$("stOn").checked)return"";const v=id=>$(id).value.trim(),beats=v("stStory").split("\n").map(x=>x.trim()).filter(Boolean);
   let b=`\n## 0b. Understand the video before you edit\n`;
   const L=[["Purpose",v("stPurpose")],["For",v("stAud")],["Tone",v("stTone")],["Key message",v("stMsg")],["After watching, the viewer should",v("stAct")],["Must avoid",v("stAvoid")]].filter(x=>x[1]);
   b+=L.length?L.map(x=>`- ${x[0]}: ${x[1]}`).join("\n")+"\n":"- I have not written the purpose: work it out from the speech and the topic, and state it in the understanding note.\n";
@@ -1201,7 +1205,7 @@ const HELP=[
 `<ul><li>Language, maximum minutes and opening seconds — the bar shows the time split.</li><li>Captions only for YouTube Regular / Explainer / Podcast.</li><li>Cameras: 1–3 for long videos; Shorts, Reels, Stories use one.</li><li><b>Output quality:</b> HD 1080p is standard. <b>4K</b> upscales the HD edit at the very end — sharper text and graphics, render takes 2–3× longer; other platforms still get 1080p. Remembered per type; not for Stories.</li><li><b>Also make versions for:</b> tick each platform you will post on — the brief adds that platform's size, length, safe zone and caption limits, plus a ready caption file for each.</li></ul>`,
 `<ul><li>Date is today by default.</li><li>Short / Reel / Story band: <b>NEW | date</b>. Long videos: <b>EPISODE No.</b> — goes up by one on each save.</li><li>Type over the band to change it.</li></ul>`,
 `<ul><li>Short topic — it becomes the folder name.</li><li>Title: leave blank for Claude to suggest one.</li><li>Stock channels: company name and days of price movement.</li><li>Market snapshot (long videos only — hidden for Shorts, Reels and Stories, or when its section is unticked in step 6): type today's Nifty, $/₹, crude, gold, Dollar Index and yesterday's FII figure — or leave blank for Claude to look up.</li><li>Office location shows only when there is an opening sequence.</li><li><b>Product / advertisement videos:</b> client, product, approved claims (only these appear, word for word), exact price and disclaimer, call to action and brand colours.</li><li><b>↺ New video</b> clears everything typed for the previous video; it also happens by itself when you type a new topic after a saved one.</li></ul>`,
-`<ul><li>Tell Claude <b>why</b> the video exists: purpose, audience, the one key message and the storyline beats.</li><li>Claude writes <b>UNDERSTANDING.md</b> first (subject, purpose, beats mapped to your speech, planned cuts) and edits so everything serves the key message.</li><li>Tick <b>Stop and wait for my OK</b> when you want to read it before the edit starts.</li><li>Leave blank and Claude works the purpose out from your speech — and says what it decided.</li></ul>`,
+`<ul><li><b>Optional.</b> Leave "Use this step" unticked for routine videos — Claude then edits straight from the instructions, which is quicker. Your choice is remembered.</li><li>Tell Claude <b>why</b> the video exists: purpose, audience, the one key message and the storyline beats.</li><li>Claude writes <b>UNDERSTANDING.md</b> first (subject, purpose, beats mapped to your speech, planned cuts) and edits so everything serves the key message.</li><li>Tick <b>Stop and wait for my OK</b> when you want to read it before the edit starts.</li><li>Leave blank and Claude works the purpose out from your speech — and says what it decided.</li></ul>`,
 `<ul><li>Drag files onto <b>⬆ Add footage to Raw</b> — they are copied, never overwritten.</li><li>2–3 cameras: choose Camera A / B / C first, add each camera separately.</li><li>Reference: pick where they go (this video, _Common, SFX or Broll).</li><li>Tick what is there; use the note for “clip 2 is the good take”.</li><li><b>✔ Check materials now</b> looks in the folders for every ticked item (and camera A/B/C files, opening footage, logo source). Anything missing is marked ✗ — add it; if you save anyway, Claude is told to stop and ask.</li></ul>`,
 `<ul><li>Pick a Raw file (the list fills once folders are made), type the times — or <b>▶ Preview</b>, pause at the spot and click <b>Mark start</b> / <b>Mark end</b>.</li><li><b>Remove</b> cuts that part; <b>Keep only</b> throws away everything else in that file.</li><li>MXF and some camera files don't play in the browser — play them in VLC and type the times.</li><li>Claude removes these first, on copies; Raw is never changed. Leave the box unticked if nothing else should be removed.</li></ul>`,
 `<ul><li>Only the sections that suit this type are shown (e.g. no market snapshot in Shorts).</li><li>Untick a heading to drop the section; untick a line to drop the line; click to edit; × deletes; <b>＋ Add line</b> for your own.</li><li>{Words} are filled in from the steps above; faded lines are for stock channels only.</li><li><b>Save as preset</b> / <b>Load</b>. “House default” brings back the original wording.</li></ul>`,
